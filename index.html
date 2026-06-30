@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VUELOS+BARATOS.COM — Encuentra el vuelo más barato del mundo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg: #07101c;
+    --bg-soft: #0c1826;
+    --line: #1b2c40;
+    --ink: #eaf2fb;
+    --ink-dim: #8aa0b8;
+    --signal: #5ee6c2;
+    --signal-dim: rgba(94,230,194,0.15);
+    --amber: #ffb454;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html,body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Space Grotesk', sans-serif;
+    overflow-x:hidden;
+  }
+
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  /* ---------- background radar grid ---------- */
+  .grid-bg{
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    opacity:0.35;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 40%, transparent 90%);
+    pointer-events:none;
+  }
+
+  .glow{
+    position:fixed; top:-20%; left:50%; transform:translateX(-50%);
+    width:900px; height:900px; border-radius:50%;
+    background: radial-gradient(circle, rgba(94,230,194,0.12) 0%, transparent 65%);
+    pointer-events:none;
+  }
+
+  header{
+    position:relative; z-index:2;
+    display:flex; justify-content:space-between; align-items:center;
+    padding: 28px 6vw;
+  }
+
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:0.92rem; letter-spacing:0.01em; }
+  .brand-mark{
+    width:30px; height:30px; border:1.5px solid var(--signal);
+    border-radius:50%; position:relative; flex-shrink:0;
+  }
+  .brand-mark::before{
+    content:""; position:absolute; inset:7px;
+    border:1px solid var(--signal); border-radius:50%; opacity:0.6;
+  }
+  .brand-mark::after{
+    content:""; position:absolute; top:50%; left:50%;
+    width:1px; height:50%; background:var(--signal);
+    transform-origin: top; animation: sweep 3s linear infinite;
+  }
+  @keyframes sweep{ to{ transform: rotate(360deg); } }
+
+  nav.status{
+    display:flex; align-items:center; gap:8px;
+    font-size:0.78rem; color:var(--ink-dim);
+    border:1px solid var(--line); padding:7px 14px; border-radius:100px;
+  }
+  .dot{ width:6px; height:6px; border-radius:50%; background:var(--signal);
+    box-shadow:0 0 8px var(--signal); animation:pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+
+  main{
+    position:relative; z-index:2;
+    max-width:980px; margin:0 auto;
+    padding: 9vh 6vw 6vh;
+    text-align:left;
+  }
+
+  .eyebrow{
+    font-size:0.78rem; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--signal); margin-bottom:22px; display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow .line{ width:34px; height:1px; background:var(--signal); }
+
+  h1{
+    font-size: clamp(2.4rem, 6vw, 4.6rem);
+    line-height:1.04;
+    font-weight:700;
+    letter-spacing:-0.02em;
+    max-width: 15ch;
+  }
+  h1 .accent{ color:var(--signal); }
+
+  .sub{
+    margin-top:26px;
+    max-width:48ch;
+    font-size:1.08rem;
+    line-height:1.6;
+    color:var(--ink-dim);
+  }
+
+  .route-line{
+    margin-top:56px;
+    display:flex; align-items:center; gap:18px;
+    font-family:'IBM Plex Mono', monospace; font-size:0.85rem;
+    color: var(--ink-dim);
+  }
+  .route-line .city{ color:var(--ink); font-weight:500; }
+  .path{
+    flex:1; max-width:220px; height:1px;
+    background: repeating-linear-gradient(90deg, var(--signal) 0 6px, transparent 6px 12px);
+    position:relative;
+  }
+  .path::after{
+    content:"✈"; position:absolute; top:-9px; left:0;
+    color:var(--signal); font-size:0.85rem;
+    animation: fly 2.6s ease-in-out infinite;
+  }
+  @keyframes fly{
+    0%{ left:0; opacity:0; }
+    10%{ opacity:1; }
+    90%{ opacity:1; }
+    100%{ left:calc(100% - 14px); opacity:0; }
+  }
+
+  .panel{
+    margin-top:64px;
+    border:1px solid var(--line);
+    background: var(--bg-soft);
+    border-radius:18px;
+    padding: 34px clamp(20px,4vw,44px);
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+  }
+  @media (max-width:720px){ .panel{ grid-template-columns:1fr; } }
+
+  .panel .item .num{
+    font-family:'IBM Plex Mono', monospace; color:var(--amber); font-size:0.78rem;
+  }
+  .panel .item h3{ font-size:1.02rem; font-weight:600; margin:8px 0 6px; }
+  .panel .item p{ font-size:0.88rem; color:var(--ink-dim); line-height:1.5; }
+
+  .cta-row{
+    margin-top:54px;
+    display:flex; flex-wrap:wrap; align-items:center; gap:22px;
+  }
+
+  .cta{
+    background: var(--signal);
+    color:#06140f;
+    font-weight:600;
+    border:none; padding:15px 28px;
+    border-radius:10px;
+    font-size:0.95rem;
+    cursor:pointer;
+    font-family:'Space Grotesk', sans-serif;
+  }
+  .cta:hover{ filter:brightness(1.07); }
+
+  .note{ font-size:0.82rem; color:var(--ink-dim); font-family:'IBM Plex Mono', monospace; }
+
+  footer{
+    position:relative; z-index:2;
+    border-top:1px solid var(--line);
+    padding: 22px 6vw;
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    color:var(--ink-dim); font-size:0.78rem;
+    font-family:'IBM Plex Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+  <div class="grid-bg"></div>
+  <div class="glow"></div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark"></div>
+      VUELOS+BARATOS.COM
+    </div>
+    <nav class="status">
+      <span class="dot"></span>
+      EN CONSTRUCCIÓN — RADAR ACTIVO
+    </nav>
+  </header>
+
+  <main>
+    <div class="eyebrow"><span class="line"></span> BUSCADOR DE VUELOS · TIEMPO REAL</div>
+
+    <h1>El mundo, en un globo.<br>El precio, <span class="accent">más bajo.</span></h1>
+
+    <p class="sub">
+      Vuelos+Baratos.com compara vuelos en tiempo real sobre un mapa interactivo en 3D.
+      Elige origen y destino, mira la ruta trazarse sobre el globo,
+      y compra directo en la aerolínea al mejor precio disponible.
+    </p>
+
+    <div class="route-line">
+      <span class="city">BOG</span>
+      <div class="path"></div>
+      <span class="city">MAD</span>
+    </div>
+
+    <div class="panel">
+      <div class="item">
+        <div class="num mono">01</div>
+        <h3>Origen y destino</h3>
+        <p>Escribe desde dónde y hacia dónde viajas. Nada más.</p>
+      </div>
+      <div class="item">
+        <div class="num mono">02</div>
+        <h3>Comparación en vivo</h3>
+        <p>Cruzamos precios entre decenas de aerolíneas y agencias en segundos.</p>
+      </div>
+      <div class="item">
+        <div class="num mono">03</div>
+        <h3>Compra directa</h3>
+        <p>Sin intermediarios escondidos. El link te lleva directo a la fuente.</p>
+      </div>
+    </div>
+
+    <div class="cta-row">
+      <button class="cta">Avísame cuando esté listo</button>
+      <span class="note">// lanzamiento en desarrollo</span>
+    </div>
+  </main>
+
+  <footer>
+    <span>VUELOS+BARATOS.COM © 2026</span>
+    <span>Hecho para encontrar el precio que nadie más te muestra.</span>
+  </footer>
+
+</body>
+</html>
